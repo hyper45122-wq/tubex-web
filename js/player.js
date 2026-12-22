@@ -17,7 +17,7 @@ export async function createPlayer(el, id, { onEnded, onReady, onState, mute = f
   return new Promise(resolve => {
     const p = new window.YT.Player(el, {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: id,
-      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, hl: lang(), cc_lang_pref: lang(), mute: mute ? 1 : 0, controls: 1, fs: short ? 0 : 1, iv_load_policy: 3, origin: location.origin },
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, hl: lang(), cc_lang_pref: lang(), mute: mute ? 1 : 0, controls: short ? 0 : 1, fs: short ? 0 : 1, iv_load_policy: 3, origin: location.origin },
       events: {
         onReady: e => { onReady && onReady(e); resolve(p); },
         onStateChange: e => { onState && onState(e.data); if (e.data === 0) onEnded && onEnded(p); },

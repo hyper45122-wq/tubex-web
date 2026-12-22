@@ -146,18 +146,57 @@ async function vShorts(tok) {
   if (tok !== token) return;
   const pager = $('#pager');
   if (!list.length) { pager.innerHTML = ''; pager.append(errBox(() => vShorts(token = ++token))); return; }
-  pager.innerHTML = list.slice(0, 30).map(v => { seen.set(v.id, v); return `<section class="slide" data-id="${v.id}"><img class="poster" src="${api.thumb(v.id, 'hqdefault')}" alt=""><div class="sp"></div><div class="scap"><b>${esc(v.channel)}</b><span>${esc(v.title)}</span></div><button class="unmute" hidden>&#128263;</button></section>`; }).join('');
   let cur = null, curP = null;
+  const I = {
+    like: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M7 11v9H4v-9zM7 11l4-8c1.5 0 2.5 1.2 2.2 2.7L12.6 9H19a2 2 0 0 1 2 2.3l-1.2 6.5A2.5 2.5 0 0 1 17.4 20H7"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 4h16v12H8l-4 4z"/></svg>',
+    list: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h12M4 12h12M4 17h8M18 14v6M15 17h6"/></svg>',
+    share: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 4L3 11l6 2 2 6zM9 13l11-9"/></svg>',
+    dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM16 16l5 5"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  };
+  const liked = id => store.get('likes', []).includes(id);
+  pager.innerHTML = list.slice(0, 30).map(v => { seen.set(v.id, v); return `<section class="slide" data-id="${v.id}"><img class="poster" src="${api.thumb(v.id, 'hqdefault')}" alt=""><div class="sp"></div><div class="tap"></div>
+    <div class="sov" dir="ltr">
+      <div class="scol"><button class="sb-like ${liked(v.id) ? 'on' : ''}" data-a="like" aria-label="like">${I.like}</button><button data-a="chat" aria-label="comments">${I.chat}</button><button data-a="list" aria-label="playlist">${I.list}</button><button data-a="share" aria-label="share">${I.share}<small>${t('share')}</small></button></div>
+      <div class="stop"><button data-a="menu" aria-label="menu">${I.dots}</button><button data-a="search" aria-label="search">${I.search}</button><button data-a="star" aria-label="subscribe" class="${v.channelId && isSub(v.channelId) ? 'on' : ''}">${I.star}</button></div>
+      <button class="sback" data-a="back" aria-label="back">${I.back}</button>
+      <div class="scap2"><div class="crow"><button class="spill ${v.channelId && isSub(v.channelId) ? 'on' : ''}" data-a="sub">${v.channelId && isSub(v.channelId) ? t('subscribed') : t('subscribe')}</button><b>@${esc(v.channel)}</b><span class="cav">${esc((v.channel || '?').slice(0, 1).toUpperCase())}</span></div><p>${esc(v.title)}</p></div>
+      <div class="sprog"><i></i></div>
+    </div><button class="unmute" hidden>&#128263;</button></section>`; }).join('');
+  const act = (sl, a) => {
+    const id = sl.dataset.id, v = seen.get(id) || {}, url = 'https://www.youtube.com/shorts/' + id;
+    if (a === 'like') { let l = store.get('likes', []); l = l.includes(id) ? l.filter(x => x !== id) : [...l, id]; store.set('likes', l); sl.querySelector('.sb-like').classList.toggle('on', l.includes(id)); }
+    else if (a === 'chat' || a === 'list') { toast(t('openYT')); open(url, '_blank', 'noopener'); }
+    else if (a === 'share') { if (navigator.share) navigator.share({ title: v.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast(t('copied'))); }
+    else if (a === 'search') { document.body.classList.add('searching'); q.focus(); }
+    else if (a === 'back') location.hash = '#/';
+    else if (a === 'sub' || a === 'star') { if (!v.channelId) { toast(t('openYT')); return; } const on = toggleSub({ id: v.channelId, name: v.channel, avatar: v.avatar }); const p = sl.querySelector('.spill'); p.textContent = on ? t('subscribed') : t('subscribe'); p.classList.toggle('on', on); sl.querySelector('[data-a=star]').classList.toggle('on', on); }
+    else if (a === 'menu') openMenu(sl, url, v);
+  };
+  const openMenu = (sl, url, v) => {
+    if ($('#sheet')) return; const d = document.createElement('div'); d.id = 'sheet';
+    d.innerHTML = `<div class="sh-bg"></div><div class="sh-box list"><button data-m="yt">${t('openYT')}</button><button data-m="copy">${t('share')}</button><button data-m="clean">${t('cleanScreen')}</button></div>`;
+    document.body.appendChild(d); const close = () => d.remove(); d.querySelector('.sh-bg').onclick = close;
+    d.querySelector('.sh-box').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (!m) return; close();
+      if (m === 'yt') open(url, '_blank', 'noopener'); else if (m === 'copy') navigator.clipboard?.writeText(url).then(() => toast(t('copied'))); else sl.classList.add('clean'); };
+  };
+  pager.addEventListener('click', e => { const sl = e.target.closest('.slide'); if (!sl) return; const b = e.target.closest('button[data-a]'); if (b) { act(sl, b.dataset.a); return; }
+    if (sl.classList.contains('clean') && e.target.closest('.tap')) { sl.classList.remove('clean'); return; }
+    if (e.target.closest('.tap') && curP && cur === sl) { try { curP.getPlayerState() === 1 ? curP.pauseVideo() : curP.playVideo(); sl.classList.toggle('paused', curP.getPlayerState() !== 1); } catch {} } });
+  const sl_prog = (s, p) => { const bar = s.querySelector('.sprog i'); clearInterval(sl_prog.t); sl_prog.t = setInterval(() => { try { const d = p.getDuration(); if (d > 0) bar.style.width = (100 * p.getCurrentTime() / d) + '%'; } catch {} }, 250); };
   const activate = async s => {
     if (cur === s) return; if (curP) { try { curP.destroy(); } catch {} curP = null; } if (cur) cur.querySelector('.sp').innerHTML = '';
     cur = s; const host = document.createElement('div'); s.querySelector('.sp').append(host); const myTok = tok;
     const p = await createPlayer(host, s.dataset.id, { mute: true, short: true, onEnded: p => { p.seekTo(0); p.playVideo(); } }).catch(() => null);
     if (!p) return; if (cur !== s || myTok !== token) { try { p.destroy(); } catch {} return; }
-    curP = p; const ub = s.querySelector('.unmute'); ub.hidden = false; ub.onclick = () => { p.unMute(); p.setVolume(100); ub.hidden = true; };
+    curP = p; const fit = () => { try { const b = s.querySelector('.sp').getBoundingClientRect(); p.setSize(Math.round(b.width), Math.round(b.height)); } catch {} }; fit(); setTimeout(fit, 600); setTimeout(fit, 1800); sl_prog(s, p); const ub = s.querySelector('.unmute'); ub.hidden = false; ub.onclick = () => { p.unMute(); p.setVolume(100); ub.hidden = true; };
   };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .7) activate(e.target); }), { root: pager, threshold: [.7] });
   pager.querySelectorAll('.slide').forEach(s => io.observe(s));
-  cleanup = () => { io.disconnect(); try { curP && curP.destroy(); } catch {} };
+  cleanup = () => { io.disconnect(); clearInterval(sl_prog.t); try { curP && curP.destroy(); } catch {} };
 }
 
 // ----- my page
