@@ -61,7 +61,7 @@ body.shorts-mode main{padding:0;max-width:none}
   .sp{max-height:100%}
 }
 @media (min-width:900px) and (max-width:1100px){.watch{grid-template-columns:1fr}}
-@media (max-width:899px){.logo span{display:none}}
+
 /* iPhone "Add to Home Screen" hint */
 #iosHint{position:fixed;z-index:60;inset-inline:12px;bottom:calc(var(--nav) + 12px + env(safe-area-inset-bottom));background:var(--bg3);border:1px solid #3a3f55;border-radius:var(--r);padding:14px 16px 10px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
 #iosHint b{display:block;margin-bottom:6px;padding-inline-end:28px}
@@ -129,3 +129,13 @@ body.shorts-mode #nav{background:#000;border-top:0}
  #wrel h2{font-size:1rem;margin:14px 0 8px}
 }
 .pw .unmute{top:auto;bottom:12px;left:12px;inset-inline-end:auto;z-index:5}
+
+/* ---- home like the Android app ---- */
+.logo{direction:ltr}.logo span{color:#fff}.logo img{width:30px;height:30px}
+.chip{border-radius:12px;background:#23252f;font-weight:600}.chip.on{background:#3d4466;color:#fff}
+.sect{font-size:1.15rem;margin:6px 4px 12px;font-weight:700}
+.card .th{border-radius:16px;overflow:hidden;position:relative}
+.heart{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);border:0;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.heart.on{color:#ff4d6a}
+.dur{inset-inline-end:auto;left:8px;bottom:8px}
+.card .ci{display:flex;align-items:flex-start;gap:6px;padding:10px 2px 18px}.card .ci .ct{flex:1;min-width:0}.card .ci h3{margin:0 0 4px;font-size:1rem;font-weight:600;line-height:1.35}.card .ci p{margin:0;font-size:.82rem;color:var(--mut)}
+.kebab{background:none;border:0;color:var(--fg);padding:2px 4px;cursor:pointer;order:2}

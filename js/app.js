@@ -21,10 +21,19 @@ const isSub = id => subs().some(s => s.id === id);
 function toggleSub(ch) { let s = subs(); if (s.some(x => x.id === ch.id)) s = s.filter(x => x.id !== ch.id); else s.push({ id: ch.id, name: ch.name || '', avatar: ch.avatar || '' }); store.set('subs', s); return isSub(ch.id); }
 const meta = v => [v.channel, v.views ? api.fmtNum(v.views) + ' ' + t('views') : '', v.ago].filter(Boolean).join(' • ');
 function card(v) {
-  seen.set(v.id, v);
-  return `<a class="card" href="#/watch/${v.id}" data-id="${v.id}"><div class="th"><img loading="lazy" decoding="async" src="${api.thumb(v.id)}" alt="" width="320" height="180">${v.dur > 0 ? `<span class="dur">${api.fmtDur(v.dur)}</span>` : ''}</div>
-  <div class="ci">${v.avatar ? `<img class="av" loading="lazy" decoding="async" src="${esc(v.avatar)}" alt="" width="36" height="36">` : '<span class="av"></span>'}<div><h3>${esc(v.title)}</h3><p>${esc(meta(v))}</p></div></div></a>`;
+  seen.set(v.id, v); const fav = store.get('favs', []).includes(v.id);
+  return `<a class="card" href="#/watch/${v.id}" data-id="${v.id}"><div class="th"><img loading="lazy" decoding="async" src="${api.thumb(v.id)}" alt="" width="320" height="180"><button class="heart ${fav ? 'on' : ''}" data-fav="${v.id}" aria-label="favorite"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20.5S3.5 15 3.5 8.9A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.5 1.6C20.5 15 12 20.5 12 20.5z"/></svg></button>${v.dur > 0 ? `<span class="dur">${api.fmtDur(v.dur)}</span>` : ''}</div>
+  <div class="ci"><div class="ct"><h3>${esc(v.title)}</h3><p>${esc(meta(v))}</p></div><button class="kebab" data-more="${v.id}" aria-label="more"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></div></a>`;
 }
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-fav]'), m = e.target.closest('[data-more]'); if (!f && !m) return; e.preventDefault(); e.stopPropagation();
+  if (f) { const id = f.dataset.fav; let l = store.get('favs', []); const on = !l.includes(id); l = on ? [...l, id] : l.filter(x => x !== id); store.set('favs', l); f.classList.toggle('on', on); f.querySelector('path').setAttribute('fill', on ? 'currentColor' : 'none'); return; }
+  const id = m.dataset.more, url = 'https://www.youtube.com/watch?v=' + id, v = seen.get(id) || {}; if ($('#sheet')) return;
+  const d = document.createElement('div'); d.id = 'sheet'; d.innerHTML = `<div class="sh-bg"></div><div class="sh-box list"><button data-m="play">${t('open')}</button><button data-m="share">${t('share')}</button><button data-m="yt">${t('openYT')}</button></div>`; document.body.appendChild(d);
+  const close = () => d.remove(); d.querySelector('.sh-bg').onclick = close;
+  d.querySelector('.sh-box').onclick = ev => { const k = ev.target.closest('button')?.dataset.m; if (!k) return; close();
+    if (k === 'play') location.hash = '#/watch/' + id; else if (k === 'yt') open(url, '_blank', 'noopener'); else if (navigator.share) navigator.share({ title: v.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast(t('copied'))); };
+}, true);
 const skeleton = (n = 8) => `<div class="grid">${Array.from({ length: n }, () => '<div class="card sk"><div class="th"></div><div class="ci"><span class="av"></span><div><h3></h3><p></p></div></div></div>').join('')}</div>`;
 const errBox = fn => { const d = document.createElement('div'); d.className = 'msg'; d.innerHTML = `<p>${t('err')}</p><button class="btn">${t('retry')}</button>`; d.querySelector('button').onclick = fn; return d; };
 const grid = list => `<div class="grid">${list.map(card).join('')}</div>`;
@@ -60,7 +69,7 @@ function pushHistory(id) {
 async function vHome(tok) {
   const region = defRegion(), chip = store.get('tab', 'home');
   const chips = ['home', 'subs', 'music', 'history', 'kids'];
-  view.innerHTML = `<div class="chips" role="tablist">${chips.map(c => `<button class="chip ${c === chip ? 'on' : ''}" data-c="${c}">${t(c)}</button>`).join('')}</div><div id="feed">${skeleton()}</div>`;
+  view.innerHTML = `<div class="chips" role="tablist">${chips.map(c => `<button class="chip ${c === chip ? 'on' : ''}" data-c="${c}">${t(c)}</button>`).join('')}</div>${chip === 'home' ? `<h2 class="sect">${t('featured')}</h2>` : ''}<div id="feed">${skeleton()}</div>`;
   view.querySelector('.chips').onclick = e => { const b = e.target.closest('.chip'); if (b) { store.set('tab', b.dataset.c); vHome(token = ++token); } };
   const feed = $('#feed'), setList = l => { if (tok === token) feed.innerHTML = l.length ? grid(l) : `<div class="msg">${t('noresults')}</div>`; };
   if (chip === 'history') { const h = store.get('watched', []); feed.innerHTML = h.length ? grid(h) : `<div class="msg">${t('nohist')}</div>`; return; }
