@@ -139,3 +139,5 @@ body.shorts-mode #nav{background:#000;border-top:0}
 .dur{inset-inline-end:auto;left:8px;bottom:8px}
 .card .ci{display:flex;align-items:flex-start;gap:6px;padding:10px 2px 18px}.card .ci .ct{flex:1;min-width:0}.card .ci h3{margin:0 0 4px;font-size:1rem;font-weight:600;line-height:1.35}.card .ci p{margin:0;font-size:.82rem;color:var(--mut)}
 .kebab{background:none;border:0;color:var(--fg);padding:2px 4px;cursor:pointer;order:2}
+
+.rlist .heart{display:none}.rlist .card .th{border-radius:12px}

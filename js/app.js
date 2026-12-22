@@ -20,10 +20,11 @@ const subs = () => store.get('subs', []);
 const isSub = id => subs().some(s => s.id === id);
 function toggleSub(ch) { let s = subs(); if (s.some(x => x.id === ch.id)) s = s.filter(x => x.id !== ch.id); else s.push({ id: ch.id, name: ch.name || '', avatar: ch.avatar || '' }); store.set('subs', s); return isSub(ch.id); }
 const meta = v => [v.channel, v.views ? api.fmtNum(v.views) + ' ' + t('views') : '', v.ago].filter(Boolean).join(' • ');
+const metaH = v => [v.channel, v.views ? api.fmtNum(v.views) + ' ' + t('views') : '', v.ago].filter(Boolean).map(x => `<bdi>${esc(x)}</bdi>`).join(' • ');
 function card(v) {
   seen.set(v.id, v); const fav = store.get('favs', []).includes(v.id);
   return `<a class="card" href="#/watch/${v.id}" data-id="${v.id}"><div class="th"><img loading="lazy" decoding="async" src="${api.thumb(v.id)}" alt="" width="320" height="180"><button class="heart ${fav ? 'on' : ''}" data-fav="${v.id}" aria-label="favorite"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20.5S3.5 15 3.5 8.9A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.5 1.6C20.5 15 12 20.5 12 20.5z"/></svg></button>${v.dur > 0 ? `<span class="dur">${api.fmtDur(v.dur)}</span>` : ''}</div>
-  <div class="ci"><div class="ct"><h3>${esc(v.title)}</h3><p>${esc(meta(v))}</p></div><button class="kebab" data-more="${v.id}" aria-label="more"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></div></a>`;
+  <div class="ci"><div class="ct"><h3>${esc(v.title)}</h3><p>${metaH(v)}</p></div><button class="kebab" data-more="${v.id}" aria-label="more"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></div></a>`;
 }
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-fav]'), m = e.target.closest('[data-more]'); if (!f && !m) return; e.preventDefault(); e.stopPropagation();
@@ -273,5 +274,5 @@ q.addEventListener('input', () => { clearTimeout(st); const v = q.value.trim(); 
 addEventListener('keydown', e => { if (e.key === '/' && document.activeElement !== q && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
 
 applyLang(); route(); showIosInstallHint();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}); if (had) { let done = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!done) { done = true; location.reload(); } }); } });
 window.__tubex = { api, seen, playerState: () => (wp && wp.getPlayerState ? wp.getPlayerState() : null) };
