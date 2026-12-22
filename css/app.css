@@ -68,3 +68,25 @@ body.shorts-mode main{padding:0;max-width:none}
 #iosHint ol{margin:0;padding-inline-start:20px;color:var(--mut)}#iosHint li{margin:3px 0}#iosHint svg{vertical-align:-3px;color:var(--acc)}
 #iosHint .x{position:absolute;top:4px;inset-inline-end:6px;background:none;border:0;color:var(--fg);font-size:26px;line-height:1;padding:6px 10px;cursor:pointer}
 #iosHint .arrow{text-align:center;color:var(--acc);font-size:14px;margin-top:2px}
+/* ---- Android-app look (v3): logo at the start, search + bell at the end, 5-item bottom bar ---- */
+#top{justify-content:space-between;gap:6px}
+.logo span{font-size:1.45rem;font-weight:800;letter-spacing:.3px}.logo span i{font-style:normal;color:var(--acc)}
+.tbtns{display:flex;gap:2px}.iconbtn{background:none;border:0;color:var(--fg);padding:8px 10px;cursor:pointer;display:inline-flex;align-items:center}
+#searchForm{display:none;position:absolute;inset:env(safe-area-inset-top) 0 0 0;margin:0;max-width:none;border-radius:0;border:0;background:var(--bg);align-items:center;padding:0 8px;gap:6px}
+#searchForm #q{background:var(--bg2);border-radius:999px;border:1px solid #2c2f3d;padding:10px 16px}
+#searchForm button[type=submit]{background:none;border-radius:50%;padding:8px 10px}
+body.searching #searchForm{display:flex}
+html[dir=rtl] #btnBack svg{transform:scaleX(-1)}
+#nav a{gap:3px;font-size:.72rem}#nav a .ni{padding:3px 18px;display:inline-flex;align-items:center;justify-content:center;min-height:32px}
+#nav a[data-k=create] .ni{padding:0 14px}
+#nav a[data-k=me] .ni{padding:3px 18px}
+.chips{padding:4px 0 14px;gap:10px}
+.chip{border:0;background:var(--bg3);color:var(--fg);padding:8px 18px;font-weight:600}
+.chip.on{background:var(--fg);color:#111}
+.card .th{border-radius:var(--r)}
+#sheet{position:fixed;inset:0;z-index:70}.sh-bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sh-box{position:absolute;inset-inline:0;bottom:0;background:var(--bg2);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sh-box form{display:flex;gap:8px}.sh-box input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid #2c2f3d;border-radius:12px;padding:12px;font-size:16px}
+.me{max-width:640px}.mehead{display:flex;align-items:center;gap:14px;margin:6px 0 18px}.mehead h1{margin:0}.meav svg{width:64px;height:64px}
+.mrow{display:flex;align-items:center;gap:14px;padding:15px 6px;border-bottom:1px solid #20222c;font-size:1.02rem}.mrow .mi{width:28px;text-align:center;font-size:1.3rem;color:var(--mut)}.mrow .chev{margin-inline-start:auto;color:var(--mut);font-size:1.6rem}
+html[dir=rtl] .mrow .chev{transform:none}

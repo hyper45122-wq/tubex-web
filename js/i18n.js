@@ -23,6 +23,11 @@ ru: { home:'Главная', shorts:'Shorts', subs:'Подписки', channels:
   limits:'Ограничения', lim:['Воспроизведение идёт через официальный плеер YouTube, возможна реклама.','На iPhone звук останавливается при блокировке экрана или выходе из приложения. Фоновое воспроизведение не поддерживается.','Подписки хранятся только на этом устройстве.'],
   views:'просмотров', loading:'Загрузка…', next:'Далее', autoplay:'Автовоспроизведение', openYT:'Открыть на YouTube', share:'Поделиться', copied:'Ссылка скопирована', trendingT:'В тренде', offline:'Нет соединения', back:'Назад', about:'О приложении' },
 };
-export function lang() { const s = store.get('lang'); if (s && D[s]) return s; const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); return D[n] ? n : (n === 'iw' ? 'he' : 'en'); }
+export function lang() { const s = store.get('lang'); if (s && D[s]) return s; return 'he'; }
 export const t = k => (D[lang()] && D[lang()][k]) ?? D.en[k] ?? k;
 export function applyLang() { const l = lang(); document.documentElement.lang = l; document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr'; document.getElementById('q').placeholder = t('search'); }
+
+// Android-app style labels (Hebrew first)
+Object.assign(D.he, { subs: 'מינויים', me: 'הדף שלי', create: 'יצירה', history: 'היסטוריה', kids: 'ילדים', nonotif: 'אין התראות חדשות', pasteLink: 'הדבק קישור לסרטון ב-YouTube', open: 'פתח', badLink: 'הקישור לא נראה כמו סרטון', nohist: 'עוד לא צפיתם בסרטונים', openLink: 'פתיחת קישור', back: 'חזרה', yourChannels: 'הערוצים שלי' });
+Object.assign(D.en, { me: 'You', create: 'Create', history: 'History', kids: 'Kids', nonotif: 'No new notifications', pasteLink: 'Paste a YouTube video link', open: 'Open', badLink: "That doesn't look like a video link", nohist: 'You have not watched anything yet', openLink: 'Open a link', yourChannels: 'My channels' });
+Object.assign(D.ru, { me: 'Вы', create: 'Создать', history: 'История', kids: 'Дети', nonotif: 'Нет новых уведомлений', pasteLink: 'Вставьте ссылку на видео YouTube', open: 'Открыть', badLink: 'Это не похоже на ссылку на видео', nohist: 'Вы ещё ничего не смотрели', openLink: 'Открыть ссылку', yourChannels: 'Мои каналы' });

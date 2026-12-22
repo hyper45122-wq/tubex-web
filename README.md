@@ -38,4 +38,5 @@ Nothing has been published from this machine; deploying is your decision.
 - Added: 10 `apple-touch-startup-image` splash screens (iPhone SE ... 16 Pro Max, portrait) in `splash/`, a one-time "Add to Home Screen" hint for iOS Safari (`js/install.js`, he/en/ru, dismissible), service worker v2, manifest `id`/`lang`.
 - `node make-dist.mjs` builds `dist/` (only deployable files + `_headers` for Cloudflare Pages + `.nojekyll`). Vercel/Netlify configs now publish `dist`. `.github/workflows/pages.yml` is prepared for GitHub Pages (manual trigger).
 - Tests: `node tests/e2e.mjs` (features) and `node tests/pwa.mjs` (manifest, icons, splash, SW, offline shell, he/en/ru, all views, iOS hint). Both pass at `/` and from `dist` under a sub-path.
+- v3 (2026-12-22): Android-app look - Hebrew default, logo + search + bell header, tabs (home, subscriptions, music, history, kids), 5-item bottom bar (home, Shorts, create = open a YouTube link, subscriptions, my page with history/channels/settings), local watch history.
 - iPhone steps: open the HTTPS URL in Safari -> Share -> Add to Home Screen -> Add.

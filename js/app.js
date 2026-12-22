@@ -30,23 +30,49 @@ const errBox = fn => { const d = document.createElement('div'); d.className = 'm
 const grid = list => `<div class="grid">${list.map(card).join('')}</div>`;
 
 // ---------- nav
-const NAV = [['home', '#/', '&#8962;'], ['shorts', '#/shorts', '&#9654;'], ['subs', '#/subs', '&#9733;'], ['channels', '#/channels', '&#9786;']];
+const ICON = {
+  home: '<svg viewBox="0 0 24 24" width="25" height="25"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 11l8-7 8 7v9H4z"/></svg>',
+  shorts: '<svg viewBox="0 0 24 24" width="25" height="25"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg>',
+  create: '<svg viewBox="0 0 24 24" width="34" height="34"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  subs: '<svg viewBox="0 0 24 24" width="25" height="25"><path d="M6 4h12M4 8h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3.5" y="11" width="17" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 13.5v4.5l4-2.25z" fill="currentColor"/></svg>',
+  me: '<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="11" fill="#c8312b"/><circle cx="12" cy="9.5" r="3.6" fill="#f3d2c0"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5" fill="#f3d2c0"/></svg>',
+};
+const NAV = [['home', '#/'], ['shorts', '#/shorts'], ['create', '#create'], ['subs', '#/subs'], ['me', '#/me']];
 function renderNav(active) {
-  $('#nav').innerHTML = NAV.map(([k, h, i]) => `<a href="${h}" class="${active === k ? 'on' : ''}" ${active === k ? 'aria-current="page"' : ''}><span class="ni" aria-hidden="true">${i}</span><span>${t(k)}</span></a>`).join('');
+  $('#nav').innerHTML = NAV.map(([k, h]) => `<a href="${h}" data-k="${k}" class="${active === k ? 'on' : ''}" ${active === k ? 'aria-current="page"' : ''}><span class="ni" aria-hidden="true">${ICON[k]}</span><span>${t(k)}</span></a>`).join('');
   document.body.dataset.route = active;
+}
+$('#nav').addEventListener('click', e => { const a = e.target.closest('a[data-k="create"]'); if (a) { e.preventDefault(); openCreate(); } });
+function openCreate() {
+  if ($('#sheet')) return; const d = document.createElement('div'); d.id = 'sheet';
+  d.innerHTML = `<div class="sh-bg"></div><div class="sh-box" role="dialog" aria-label="${t('create')}"><b>${t('openLink')}</b><form><input type="url" dir="ltr" placeholder="https://youtu.be/..." aria-label="${t('pasteLink')}"><button class="btn" type="submit">${t('open')}</button></form><small>${t('pasteLink')}</small></div>`;
+  document.body.appendChild(d); const inp = d.querySelector('input'); inp.focus();
+  const close = () => d.remove(); d.querySelector('.sh-bg').onclick = close;
+  d.querySelector('form').onsubmit = e => { e.preventDefault(); const m = inp.value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || inp.value.trim().match(/^([\w-]{11})$/); if (m) { close(); location.hash = '#/watch/' + m[1]; } else toast(t('badLink')); };
+}
+function pushHistory(id) {
+  const x = seen.get(id); if (!x || !x.title) return;
+  const h = store.get('watched', []).filter(v => v.id !== id); h.unshift({ id, title: x.title, channel: x.channel, avatar: x.avatar, channelId: x.channelId, dur: x.dur, views: x.views, ago: x.ago });
+  store.set('watched', h.slice(0, 60));
 }
 
 // ---------- views
 async function vHome(tok) {
-  const region = defRegion(), chip = store.get('chip', 'all');
-  const chips = ['all', 'music', 'gaming', 'news', 'sports', 'live', 'learn'];
+  const region = defRegion(), chip = store.get('tab', 'home');
+  const chips = ['home', 'subs', 'music', 'history', 'kids'];
   view.innerHTML = `<div class="chips" role="tablist">${chips.map(c => `<button class="chip ${c === chip ? 'on' : ''}" data-c="${c}">${t(c)}</button>`).join('')}</div><div id="feed">${skeleton()}</div>`;
-  view.querySelector('.chips').onclick = e => { const b = e.target.closest('.chip'); if (b) { store.set('chip', b.dataset.c); vHome(token = ++token); } };
-  const path = chip === 'all' ? `/trending?region=${region}` : `/search?q=${encodeURIComponent(t(chip))}&filter=videos`;
+  view.querySelector('.chips').onclick = e => { const b = e.target.closest('.chip'); if (b) { store.set('tab', b.dataset.c); vHome(token = ++token); } };
+  const feed = $('#feed'), setList = l => { if (tok === token) feed.innerHTML = l.length ? grid(l) : `<div class="msg">${t('noresults')}</div>`; };
+  if (chip === 'history') { const h = store.get('watched', []); feed.innerHTML = h.length ? grid(h) : `<div class="msg">${t('nohist')}</div>`; return; }
+  if (chip === 'subs') {
+    const s = subs(); if (!s.length) { feed.innerHTML = `<div class="msg">${t('nosubs')}</div>`; return; }
+    try { setList(await api.feed(s.map(x => x.id))); } catch { if (tok === token) { feed.innerHTML = ''; feed.append(errBox(() => vHome(token = ++token))); } } return;
+  }
+  const path = chip === 'home' ? `/trending?region=${region}` : `/search?q=${encodeURIComponent(chip === 'kids' ? ({ he: 'סרטונים לילדים', ru: 'мультики для детей' }[lang()] || 'kids videos') : t('music'))}&filter=videos`;
   const to = path.startsWith('/trending') ? api.videos : d => api.videos(d.items);
-  const paint = d => { if (tok !== token) return; const l = to(d); $('#feed').innerHTML = l.length ? grid(l) : `<div class="msg">${t('noresults')}</div>`; };
+  const paint = d => { if (tok !== token) return; setList(to(d)); };
   const c = api.peek(path); if (c) paint(c);
-  try { paint(await api.get(path)); } catch { if (!c && tok === token) { $('#feed').innerHTML = ''; $('#feed').append(errBox(() => vHome(token = ++token))); } }
+  try { paint(await api.get(path)); } catch { if (!c && tok === token) { feed.innerHTML = ''; feed.append(errBox(() => vHome(token = ++token))); } }
 }
 async function vSearch(q, tok) {
   if (!q) { const h = store.get('hist', []); view.innerHTML = `<h2>${t('recent')}</h2>${h.length ? `<ul class="list">${h.map(x => `<li><a href="#/search/${encodeURIComponent(x)}">${esc(x)}</a></li>`).join('')}</ul><button class="btn" id="clh">${t('clear')}</button>` : `<div class="msg">${t('noresults')}</div>`}`; const b = $('#clh'); if (b) b.onclick = () => { store.set('hist', []); vSearch('', tok); }; return; }
@@ -96,6 +122,7 @@ async function fillWatch(id, tok) {
     const sb = $('#sb'); if (sb) sb.onclick = e => { const on = toggleSub({ id: x.channelId, name: x.channel, avatar: x.avatar }); e.target.textContent = on ? t('subscribed') : t('subscribe'); e.target.classList.toggle('on', on); };
     $('#shr').onclick = async () => { const u = 'https://www.youtube.com/watch?v=' + id; try { if (navigator.share) await navigator.share({ title: x.title, url: u }); else { await navigator.clipboard.writeText(u); toast(t('copied')); } } catch {} };
     $('#ap').onchange = e => store.set('autoplay', e.target.checked);
+    pushHistory(id);
   };
   if (!v) { const o = await api.oembed(id); if (tok !== token) return; if (o) { seen.set(id, v = { id, title: o.title, channel: o.author_name }); document.title = o.title + ' - TubeX'; } }
   if (document.getElementById('winfo')) info();
@@ -133,6 +160,14 @@ async function vShorts(tok) {
   cleanup = () => { io.disconnect(); try { curP && curP.destroy(); } catch {} };
 }
 
+// ----- my page
+function vMe() {
+  const row = (h, ic, label) => `<a class="mrow" href="${h}"><span class="mi">${ic}</span><span>${label}</span><span class="chev" aria-hidden="true">&#8249;</span></a>`;
+  view.innerHTML = `<div class="me"><div class="mehead"><span class="meav">${ICON.me}</span><div><h1>${t('me')}</h1><small>${subs().length} ${t('subs')}</small></div></div>
+  ${row('#/history', '&#8635;', t('history'))}${row('#/subs', '&#9733;', t('subs'))}${row('#/channels', '&#9786;', t('yourChannels'))}${row('#/settings', '&#9881;', t('settings'))}</div>`;
+}
+function vHistory() { const h = store.get('watched', []); view.innerHTML = `<h2>${t('history')}</h2>` + (h.length ? grid(h) : `<div class="msg">${t('nohist')}</div>`); }
+
 // ----- settings
 function vSettings() {
   const inst = store.get('instance', ''), region = defRegion();
@@ -146,7 +181,7 @@ function vSettings() {
   <h2>${t('limits')}</h2><ul>${t('lim').map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   <div class="row"><button class="btn" id="ex">${t('export')}</button><label class="btn">${t('import')}<input id="im" type="file" accept="application/json" hidden></label><button class="btn danger" id="rs">${t('reset')}</button></div>
   <p class="muted">TubeX Web 1.0</p></div>`;
-  $('#ss').onclick = () => { store.set('lang', $('#sl').value); store.set('region', $('#sr').value); store.set('instance', $('#si').value.trim()); applyLang(); renderNav('settings'); vSettings(); toast(t('saved')); };
+  $('#ss').onclick = () => { store.set('lang', $('#sl').value); store.set('region', $('#sr').value); store.set('instance', $('#si').value.trim()); applyLang(); renderNav('me'); vSettings(); toast(t('saved')); };
   if (deferredPrompt) { const b = $('#inst'); b.hidden = false; b.onclick = async () => { deferredPrompt.prompt(); deferredPrompt = null; b.hidden = true; }; }
   $('#ex').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ subs: subs() }, null, 1)], { type: 'application/json' })); a.download = 'tubex-subscriptions.json'; a.click(); };
   $('#im').onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (Array.isArray(d.subs)) { store.set('subs', d.subs.filter(s => s && s.id)); toast(t('saved')); } } catch {} };
@@ -154,7 +189,7 @@ function vSettings() {
 }
 
 // ---------- router
-const ROUTES = [[/^\/watch\/([\w-]{6,})/, 'watch'], [/^\/search\/?(.*)$/, 'search'], [/^\/channel\/([\w-]+)/, 'channel'], [/^\/shorts/, 'shorts'], [/^\/subs/, 'subs'], [/^\/channels/, 'channels'], [/^\/settings/, 'settings']];
+const ROUTES = [[/^\/watch\/([\w-]{6,})/, 'watch'], [/^\/search\/?(.*)$/, 'search'], [/^\/channel\/([\w-]+)/, 'channel'], [/^\/shorts/, 'shorts'], [/^\/subs/, 'subs'], [/^\/me/, 'me'], [/^\/history/, 'history'], [/^\/channels/, 'channels'], [/^\/settings/, 'settings']];
 async function route() {
   scrollPos[currentKey] = lastY;
   const path = location.hash.replace(/^#/, '') || '/'; const tok = ++token;
@@ -162,9 +197,9 @@ async function route() {
   for (const [re, n] of ROUTES) { const m = path.match(re); if (m) { name = n; arg = m[1] ? decodeURIComponent(m[1]) : ''; break; } }
   if (!(name === 'watch' && wp)) { if (cleanup) { cleanup(); cleanup = null; } }
   document.body.classList.toggle('shorts-mode', name === 'shorts');
-  renderNav(name === 'channel' ? 'channels' : name === 'watch' ? 'home' : name);
+  renderNav({ channel: 'subs', channels: 'me', settings: 'me', history: 'me', watch: 'home', search: 'home' }[name] || name);
   if (name !== 'search' && name !== 'watch') document.title = 'TubeX';
-  const run = { home: () => vHome(tok), search: () => vSearch(arg, tok), watch: () => vWatch(arg, tok), channel: () => vChannel(arg, tok), shorts: () => vShorts(tok), subs: () => vSubs(tok), channels: vChannels, settings: vSettings }[name];
+  const run = { home: () => vHome(tok), search: () => vSearch(arg, tok), watch: () => vWatch(arg, tok), channel: () => vChannel(arg, tok), shorts: () => vShorts(tok), subs: () => vSubs(tok), channels: vChannels, settings: vSettings, me: vMe, history: vHistory }[name];
   currentKey = path; await run();
   if (tok === token) { const y = scrollPos[path]; if (name !== 'watch' && name !== 'shorts') scrollTo(0, y || 0); else scrollTo(0, 0); view.focus({ preventScroll: true }); }
 }
@@ -175,7 +210,11 @@ addEventListener('offline', () => toast(t('offline')));
 
 // ---------- search box + suggestions
 const q = $('#q'); let st;
-$('#searchForm').onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v) { q.blur(); location.hash = '#/search/' + encodeURIComponent(v); } };
+const closeSearch = () => document.body.classList.remove('searching');
+$('#btnSearch').onclick = () => { document.body.classList.add('searching'); q.focus(); };
+$('#btnBack').onclick = closeSearch; q.addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
+$('#btnBell').onclick = () => toast(t('nonotif'));
+$('#searchForm').onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v) { q.blur(); closeSearch(); location.hash = '#/search/' + encodeURIComponent(v); } };
 q.addEventListener('focus', () => { if (!location.hash.startsWith('#/search')) {} });
 q.addEventListener('input', () => { clearTimeout(st); const v = q.value.trim(); if (v.length < 2) return; st = setTimeout(async () => { try { const s = await api.suggest(v); $('#sugg').innerHTML = s.slice(0, 8).map(x => `<option value="${esc(x)}">`).join(''); } catch {} }, 200); });
 addEventListener('keydown', e => { if (e.key === '/' && document.activeElement !== q && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
