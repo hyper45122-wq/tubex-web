@@ -1,7 +1,7 @@
 import { store } from './store.js';
 import { t, lang, applyLang, LANGS } from './i18n.js';
 import * as api from './api.js';
-import { createPlayer } from './player.js';
+import { createDirect, createPlayer } from './player.js';
 import { showIosInstallHint } from './install.js';
 
 const $ = s => document.querySelector(s);
@@ -118,10 +118,11 @@ async function vChannel(id, tok) {
 let wp = null, wid = '', related = [];
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 async function vWatch(id, tok) {
-  if (wp && document.querySelector('.watch .pw') && wid) { wid = id; wp.loadVideoById(id); fillWatch(id, tok); return; } // reuse player: fast video->video
+  if (wp && !wp.direct && document.querySelector('.watch .pw') && wid) { wid = id; wp.loadVideoById(id); fillWatch(id, tok); return; } // reuse player: fast video->video
   view.innerHTML = `<div class="watch"><div class="wmain"><div class="pw"><div id="wslot"></div><button class="unmute" id="wun" hidden>&#128263;</button></div><div id="winfo"></div></div><aside id="wrel"><h2>${t('related')}</h2>${skeleton(5)}</aside></div>`;
   wid = id; fillWatch(id, tok);
-  createPlayer($('#wslot'), id, { mute: IOS, onEnded: () => { if (store.get('autoplay', true) && related[0]) location.hash = '#/watch/' + related[0].id; }, onReady: () => {} })
+  const startPlayer = async () => { const opts = { mute: IOS, onEnded: () => { if (store.get('autoplay', true) && related[0]) location.hash = '#/watch/' + related[0].id; } }; if (store.get('direct', true)) { const dp = await createDirect($('#wslot'), id, i => api.get('/streams/' + i), opts).catch(() => null); if (dp) return dp; } return createPlayer($('#wslot'), id, { mute: IOS, onEnded: opts.onEnded, onReady: () => {} }); };
+  startPlayer()
     .then(p => { if (document.querySelector('.watch .pw')) { wp = p; const u = $('#wun'); if (IOS && u) { u.hidden = false; u.onclick = () => { try { p.unMute(); p.setVolume(100); p.playVideo(); } catch {} u.hidden = true; }; } } else p.destroy(); }).catch(() => { $('.pw').innerHTML = `<div class="msg">${t('err')}</div>`; });
   cleanup = () => { try { wp && wp.destroy(); } catch {} wp = null; wid = ''; };
 }
@@ -229,12 +230,14 @@ function vSettings() {
   <label>${t('language')}<select id="sl">${Object.entries(LANGS).map(([k, n]) => `<option value="${k}" ${k === lang() ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   <label>${t('region')}<select id="sr">${Object.entries(REGIONS).map(([k, n]) => `<option value="${k}" ${k === region ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   <label>${t('instance')}<input id="si" type="url" value="${esc(inst)}" placeholder="${esc(api.DEFAULT_INSTANCES[0])}" dir="ltr"><small>${t('instanceHint')}</small></label>
+  <label class="chk sw"><input type="checkbox" id="dp" ${store.get('direct', true) ? 'checked' : ''}> <span>${t('direct')}</span></label>
   <div class="row"><button class="btn" id="ss">${t('save')}</button><button class="btn" id="inst" hidden>${t('install')}</button></div>
   <h2>${t('iosTitle')}</h2><ol>${t('ios').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
   <h2>${t('desktopTitle')}</h2><p>${t('desktop')}</p>
   <h2>${t('limits')}</h2><ul>${t('lim').map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   <div class="row"><button class="btn" id="ex">${t('export')}</button><label class="btn">${t('import')}<input id="im" type="file" accept="application/json" hidden></label><button class="btn danger" id="rs">${t('reset')}</button></div>
   <p class="muted">TubeX Web 1.0</p></div>`;
+  $('#dp').onchange = e => store.set('direct', e.target.checked);
   $('#ss').onclick = () => { store.set('lang', $('#sl').value); store.set('region', $('#sr').value); store.set('instance', $('#si').value.trim()); applyLang(); renderNav('me'); vSettings(); toast(t('saved')); };
   if (deferredPrompt) { const b = $('#inst'); b.hidden = false; b.onclick = async () => { deferredPrompt.prompt(); deferredPrompt = null; b.hidden = true; }; }
   $('#ex').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ subs: subs() }, null, 1)], { type: 'application/json' })); a.download = 'tubex-subscriptions.json'; a.click(); };
