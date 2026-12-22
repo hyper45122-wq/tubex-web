@@ -1,6 +1,6 @@
-# Prepared, NOT active until this folder is pushed to a GitHub repo with Pages enabled (Settings > Pages > Source: GitHub Actions).
+# Deploys dist/ to GitHub Pages on every push to main.
 name: Deploy TubeX Web to GitHub Pages
-on: { workflow_dispatch: {} }
+on: { push: { branches: [main] }, workflow_dispatch: {} }
 permissions: { contents: read, pages: write, id-token: write }
 jobs:
   deploy:
