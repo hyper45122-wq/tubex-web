@@ -28,15 +28,15 @@ export async function createPlayer(el, id, { onEnded, onReady, onState, mute = f
 }
 
 // Experimental ad-free direct playback through the Piped instance. Resolves a player-like object, or null (caller falls back to the YouTube embed).
-export async function createDirect(el, id, getStreams, { mute = false, onEnded, onState } = {}) {
+export async function createDirect(el, id, getStreams, { mute = false, onEnded, onState, short = false } = {}) {
   let d; try { d = await getStreams(id); } catch { return null; }
   if (!d) return null;
   const muxed = (d.videoStreams || []).filter(v => !v.videoOnly && v.url && !/odycdn|lbry/i.test(v.url + (v.quality || '')));
   muxed.sort((a, b) => (b.height || parseInt(b.quality) || 0) - (a.height || parseInt(a.quality) || 0));
   const url = d.hls || (muxed[0] && muxed[0].url); if (!url) return null;
-  const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.controls = true; v.autoplay = true; v.muted = !!mute; v.preload = 'auto'; v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain';
+  const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.controls = !short; v.loop = false; v.autoplay = true; v.muted = !!mute; v.preload = 'auto'; v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:' + (short ? 'cover' : 'contain');
   el.append(v); v.src = url;
-  const ok = await new Promise(res => { const t = setTimeout(() => res(false), 7000); v.addEventListener('playing', () => { clearTimeout(t); res(true); }, { once: true }); v.addEventListener('error', () => { clearTimeout(t); res(false); }, { once: true }); v.play().catch(() => {}); });
+  const ok = await new Promise(res => { const t = setTimeout(() => res(false), short ? 4000 : 7000); v.addEventListener('playing', () => { clearTimeout(t); res(true); }, { once: true }); v.addEventListener('error', () => { clearTimeout(t); res(false); }, { once: true }); v.play().catch(() => {}); });
   if (!ok) { v.removeAttribute('src'); v.load(); v.remove(); return null; }
   v.addEventListener('ended', () => onEnded && onEnded()); v.addEventListener('error', () => onState && onState('error'));
   return { direct: true, el: v, destroy() { try { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } catch {} }, unMute() { v.muted = false; }, setVolume(x) { v.volume = x / 100; }, playVideo() { v.play().catch(() => {}); }, pauseVideo() { v.pause(); }, getPlayerState() { return v.paused ? 2 : 1; }, getDuration() { return v.duration || 0; }, getCurrentTime() { return v.currentTime || 0; }, seekTo(t) { v.currentTime = t; }, setSize() {} };

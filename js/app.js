@@ -206,7 +206,8 @@ async function vShorts(tok) {
   const activate = async s => {
     if (cur === s) return; if (curP) { try { curP.destroy(); } catch {} curP = null; } if (cur) cur.querySelector('.sp').innerHTML = '';
     cur = s; const host = document.createElement('div'); s.querySelector('.sp').append(host); const myTok = tok;
-    const p = await createPlayer(host, s.dataset.id, { mute: true, short: true, onEnded: p => { p.seekTo(0); p.playVideo(); } }).catch(() => null);
+    let p = null; if (store.get('direct', true)) p = await createDirect(host, s.dataset.id, i => api.get('/streams/' + i), { mute: true, short: true, onEnded: () => { try { p.seekTo(0); p.playVideo(); } catch {} } }).catch(() => null);
+    if (!p) p = await createPlayer(host, s.dataset.id, { mute: true, short: true, onEnded: p => { p.seekTo(0); p.playVideo(); } }).catch(() => null);
     if (!p) return; if (cur !== s || myTok !== token) { try { p.destroy(); } catch {} return; }
     curP = p; const fit = () => { try { const b = s.querySelector('.sp').getBoundingClientRect(); p.setSize(Math.round(b.width), Math.round(b.height)); } catch {} }; fit(); setTimeout(fit, 600); setTimeout(fit, 1800); sl_prog(s, p); const ub = s.querySelector('.unmute'); ub.hidden = false; ub.onclick = () => { p.unMute(); p.setVolume(100); ub.hidden = true; };
   };
