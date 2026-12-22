@@ -106,19 +106,24 @@ async function vChannel(id, tok) {
 
 // ----- watch
 let wp = null, wid = '', related = [];
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 async function vWatch(id, tok) {
   if (wp && document.querySelector('.watch .pw') && wid) { wid = id; wp.loadVideoById(id); fillWatch(id, tok); return; } // reuse player: fast video->video
-  view.innerHTML = `<div class="watch"><div class="wmain"><div class="pw"><div id="wslot"></div></div><div id="winfo"></div></div><aside id="wrel"><h2>${t('related')}</h2>${skeleton(5)}</aside></div>`;
+  view.innerHTML = `<div class="watch"><div class="wmain"><div class="pw"><div id="wslot"></div><button class="unmute" id="wun" hidden>&#128263;</button></div><div id="winfo"></div></div><aside id="wrel"><h2>${t('related')}</h2>${skeleton(5)}</aside></div>`;
   wid = id; fillWatch(id, tok);
-  createPlayer($('#wslot'), id, { onEnded: () => { if (store.get('autoplay', true) && related[0]) location.hash = '#/watch/' + related[0].id; }, onReady: () => {} })
-    .then(p => { if (document.querySelector('.watch .pw')) wp = p; else p.destroy(); }).catch(() => { $('.pw').innerHTML = `<div class="msg">${t('err')}</div>`; });
+  createPlayer($('#wslot'), id, { mute: IOS, onEnded: () => { if (store.get('autoplay', true) && related[0]) location.hash = '#/watch/' + related[0].id; }, onReady: () => {} })
+    .then(p => { if (document.querySelector('.watch .pw')) { wp = p; const u = $('#wun'); if (IOS && u) { u.hidden = false; u.onclick = () => { try { p.unMute(); p.setVolume(100); p.playVideo(); } catch {} u.hidden = true; }; } } else p.destroy(); }).catch(() => { $('.pw').innerHTML = `<div class="msg">${t('err')}</div>`; });
   cleanup = () => { try { wp && wp.destroy(); } catch {} wp = null; wid = ''; };
 }
 async function fillWatch(id, tok) {
   let v = seen.get(id); document.title = (v ? v.title + ' - ' : '') + 'TubeX';
-  const info = () => { const x = seen.get(id) || {}; $('#winfo').innerHTML = `<h1>${esc(x.title || '')}</h1><div class="wrow">${x.channelId ? `<a class="wch" href="#/channel/${x.channelId}">${x.avatar ? `<img class="av" src="${esc(x.avatar)}" alt="" width="36" height="36">` : ''}<b>${esc(x.channel)}</b></a>` : `<b>${esc(x.channel || '')}</b>`}
-    ${x.channelId ? `<button class="btn ${isSub(x.channelId) ? 'on' : ''}" id="sb">${isSub(x.channelId) ? t('subscribed') : t('subscribe')}</button>` : ''}<button class="btn" id="shr">${t('share')}</button><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${id}">${t('openYT')}</a></div><p class="muted">${esc(meta(x))}</p>
-    <label class="chk"><input type="checkbox" id="ap" ${store.get('autoplay', true) ? 'checked' : ''}> ${t('autoplay')}</label>`;
+  const info = () => { const x = seen.get(id) || {}; const sub = x.channelId && isSub(x.channelId);
+    $('#winfo').innerHTML = `<h1>${esc(x.title || '')}</h1><p class="muted wmeta">${esc(meta(x))}</p>
+    <div class="wrow">${x.channelId ? `<a class="wch" href="#/channel/${x.channelId}">${x.avatar ? `<img class="av" src="${esc(x.avatar)}" alt="" width="40" height="40">` : `<span class="cav">${esc((x.channel || '?').slice(0, 1).toUpperCase())}</span>`}<b>${esc(x.channel)}</b></a>` : `<span class="wch"><span class="cav">${esc((x.channel || '?').slice(0, 1).toUpperCase())}</span><b>${esc(x.channel || '')}</b></span>`}
+    ${x.channelId ? `<button class="spill2 ${sub ? 'on' : ''}" id="sb">${sub ? t('subscribed') : t('subscribe')}</button>` : ''}</div>
+    <div class="wact"><button class="wchip" id="lk"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M7 11v9H4v-9zM7 11l4-8c1.5 0 2.5 1.2 2.2 2.7L12.6 9H19a2 2 0 0 1 2 2.3l-1.2 6.5A2.5 2.5 0 0 1 17.4 20H7"/></svg></button><button class="wchip" id="shr">${t('share')}</button><a class="wchip" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${id}">${t('openYT')}</a></div>
+    <label class="chk sw"><input type="checkbox" id="ap" ${store.get('autoplay', true) ? 'checked' : ''}> <span>${t('autoplay')}</span></label>`;
+    { const lk = $('#lk'), L = () => store.get('likes', []); lk.classList.toggle('on', L().includes(id)); lk.onclick = () => { const l = L().includes(id) ? L().filter(z => z !== id) : [...L(), id]; store.set('likes', l); lk.classList.toggle('on', l.includes(id)); }; }
     const sb = $('#sb'); if (sb) sb.onclick = e => { const on = toggleSub({ id: x.channelId, name: x.channel, avatar: x.avatar }); e.target.textContent = on ? t('subscribed') : t('subscribe'); e.target.classList.toggle('on', on); };
     $('#shr').onclick = async () => { const u = 'https://www.youtube.com/watch?v=' + id; try { if (navigator.share) await navigator.share({ title: x.title, url: u }); else { await navigator.clipboard.writeText(u); toast(t('copied')); } } catch {} };
     $('#ap').onchange = e => store.set('autoplay', e.target.checked);

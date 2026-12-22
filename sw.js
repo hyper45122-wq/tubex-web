@@ -1,5 +1,5 @@
 // TubeX Web service worker: app shell offline + thumbnail cache. API/JSON is handled by the app (not cached here).
-const V = 'tubex-web-v4', SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/api.js', 'js/store.js', 'js/i18n.js', 'js/player.js', 'js/install.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'splash/splash-1179x2556.png'];
+const V = 'tubex-web-v5', SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/api.js', 'js/store.js', 'js/i18n.js', 'js/player.js', 'js/install.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'splash/splash-1179x2556.png'];
 const IMG = 'tubex-img-v1', MAXIMG = 300;
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -115,3 +115,17 @@ body.shorts-mode #nav{background:#000;border-top:0}
 .slide.paused::after{content:'';position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:rgba(0,0,0,.5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/50% no-repeat;z-index:4;pointer-events:none}
 .unmute{top:calc(56px + env(safe-area-inset-top));inset-inline-end:auto;left:12px;z-index:6}
 .sh-box.list button{background:none;border:0;color:var(--fg);font:inherit;font-size:1.05rem;text-align:start;padding:14px 8px;border-bottom:1px solid #2a2d3a}
+
+/* ---- watch page like the Android app ---- */
+@media (max-width:899px){
+ .watch{gap:0}.pw{margin-inline:-14px;border-radius:0!important}
+ .watch h1{font-size:1.1rem;line-height:1.4;margin:12px 0 2px}.wmeta{margin:0 0 10px;font-size:.85rem}
+ .wrow{display:flex;align-items:center;gap:12px;margin:10px 0}.wch{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;min-width:0;flex:1}.wch b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .wch .av{border-radius:50%}.wch .cav{width:40px;height:40px}
+ .wact{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.wact::-webkit-scrollbar{display:none}
+ .wchip{flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--bg3);color:var(--fg);border:0;border-radius:999px;padding:9px 16px;font:inherit;font-size:.9rem;font-weight:600;text-decoration:none;cursor:pointer}.wchip.on{background:var(--fg);color:#111}
+ .spill2{background:var(--fg);color:#111;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700}.spill2.on{background:var(--bg3);color:var(--fg)}
+ .chk.sw{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+ #wrel h2{font-size:1rem;margin:14px 0 8px}
+}
+.pw .unmute{top:auto;bottom:12px;left:12px;inset-inline-end:auto;z-index:5}
